@@ -1,0 +1,38 @@
+local ChildNvim = dofile("test/integration/child_nvim.lua")
+
+describe("nvim-cmp", function()
+	local child
+
+	before_each(function()
+		child = ChildNvim.start(
+			{ "nvim-cmp" },
+			[[
+				require("cmp_natdat").setup()
+
+				local cmp = require("cmp")
+				cmp.setup({
+					sources = { { name = "natdat" } },
+					mapping = { ["<C-y>"] = cmp.mapping.confirm({ select = true }) },
+				})
+
+				function _G.get_labels()
+					return vim.tbl_map(function(entry)
+						return entry.completion_item.label
+					end, cmp.visible() and cmp.get_entries() or {})
+				end
+			]]
+		)
+	end)
+
+	after_each(function()
+		child:stop()
+	end)
+
+	it("inserts the ISO date", function()
+		child:expect_completion("On @Oct 8 2021", "@October 8 2021", "On 2021-10-08")
+	end)
+
+	it("inserts the ISO date and time", function()
+		child:expect_completion("@Oct 8 2021 2pm", "@October 8 2021 2pm", "2021-10-08 14:00")
+	end)
+end)

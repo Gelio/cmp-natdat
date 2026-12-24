@@ -34,6 +34,10 @@ for more information about the APIs available in tests.
 Tests are stored in the [test](./test) directory. Their file structure matches
 the structure of the [lua](./lua) directory.
 
+The exception is [test/integration](./test/integration), which types into a real
+Neovim with nvim-cmp, or blink.cmp and blink.compat, and checks the inserted
+text.
+
 ## Running tests
 
 The easiest way to run tests is using `make`:

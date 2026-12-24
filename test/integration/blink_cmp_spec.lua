@@ -1,0 +1,48 @@
+local ChildNvim = dofile("test/integration/child_nvim.lua")
+
+describe("blink.cmp with blink.compat", function()
+	local child
+
+	before_each(function()
+		child = ChildNvim.start(
+			{ "blink.cmp", "blink.compat" },
+			[[
+				require("blink.compat").setup({})
+				require("cmp_natdat").setup({
+					cmp_kind_text = "NatDat",
+					highlight_group = "BlinkCmpKindText",
+				})
+
+				local blink = require("blink.cmp")
+				blink.setup({
+					-- NOTE: does not require downloading a binary
+					fuzzy = { implementation = "lua" },
+					sources = {
+						default = { "natdat" },
+						providers = {
+							natdat = { name = "natdat", module = "blink.compat.source" },
+						},
+					},
+				})
+
+				function _G.get_labels()
+					return vim.tbl_map(function(item)
+						return item.label
+					end, blink.is_visible() and blink.get_items() or {})
+				end
+			]]
+		)
+	end)
+
+	after_each(function()
+		child:stop()
+	end)
+
+	it("inserts the ISO date", function()
+		child:expect_completion("On @Oct 8 2021", "@October 8 2021", "On 2021-10-08")
+	end)
+
+	it("inserts the ISO date and time", function()
+		child:expect_completion("@Oct 8 2021 2pm", "@October 8 2021 2pm", "2021-10-08 14:00")
+	end)
+end)
