@@ -22,6 +22,13 @@ function M.setup(config)
 	local full_config = vim.tbl_extend("force", cmp_natdat_config.default, config)
 
 	set_completion_highlight_group(full_config.highlight_group)
+	-- NOTE: `:colorscheme` clears highlight groups, so the link has to be restored
+	vim.api.nvim_create_autocmd("ColorScheme", {
+		group = vim.api.nvim_create_augroup("cmp_natdat", { clear = true }),
+		callback = function()
+			set_completion_highlight_group(full_config.highlight_group)
+		end,
+	})
 
 	---@type lsp.internal.CmpCompletionExtension
 	local cmp_completion_extension = {
