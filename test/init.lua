@@ -12,17 +12,20 @@ function M.load(plugin)
 	local name = plugin:match("[^/]*/(.*)")
 	local package_root = M.root(".tests/site/pack/deps/start/")
 	if vim.uv.fs_stat(package_root .. name) then
-	-- TODO: pull changes
-	else
-		print("Installing " .. plugin)
-		vim.fn.mkdir(package_root, "p")
-		vim.fn.system({
-			"git",
-			"clone",
-			"--depth=1",
-			"https://github.com/" .. plugin .. ".git",
-			package_root .. "/" .. name,
-		})
+		return
+	end
+
+	print("Installing " .. plugin)
+	vim.fn.mkdir(package_root, "p")
+	local output = vim.fn.system({
+		"git",
+		"clone",
+		"--depth=1",
+		"https://github.com/" .. plugin .. ".git",
+		package_root .. name,
+	})
+	if vim.v.shell_error ~= 0 then
+		error("Could not install " .. plugin .. ": " .. output)
 	end
 end
 

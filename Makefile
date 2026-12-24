@@ -6,6 +6,11 @@ test:
 test_clean:
 	rm .tests -rf
 
-.PHONY: test
+.PHONY: test_dev
 test_dev:
 	nvim --headless -c "PlenaryBustedDirectory test/"
+
+.PHONY: lint
+lint:
+	selene lua test
+	stylua --check lua test

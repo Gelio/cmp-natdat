@@ -16,7 +16,10 @@ In either case, make sure to follow these guidelines:
    I would also appreciate adding new tests for the functionalities you add.
 
 2. Use [StyLua](https://github.com/JohnnyMorganz/StyLua) for formatting Lua
-   code.
+   code and [selene](https://github.com/Kampfkarren/selene) for linting it.
+
+   With both installed, `make lint` runs the same checks as CI.
+
 3. Follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
    commit message format.
 
@@ -36,8 +39,15 @@ the structure of the [lua](./lua) directory.
 The easiest way to run tests is using `make`:
 
 ```sh
-make test_dev
+make test
 ```
+
+This runs the tests in an isolated Neovim, the same way as in CI. It downloads
+the test dependencies into the `.tests` directory. Run `make test_clean` to
+remove it.
+
+If you have plenary.nvim in your own Neovim configuration, you can also run the
+tests using that configuration with `make test_dev`.
 
 While working on a test, you can also run it with the following vim Ex command:
 
