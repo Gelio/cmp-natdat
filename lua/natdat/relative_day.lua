@@ -28,11 +28,12 @@ function M.RelativeDay:format_original()
 end
 
 ---@param current_date_time natdat.CurrentDateTime
-function M.RelativeDay:format_iso(current_date_time)
+---@return natdat.AbsoluteDate
+function M.RelativeDay:resolve_date(current_date_time)
 	local current_absolute_date = natdat_date.AbsoluteDate.from_current_date_time(current_date_time)
 
 	if self.variant == "today" then
-		return current_absolute_date:format_iso(current_date_time)
+		return current_absolute_date
 	end
 
 	local days_to_add = 0
@@ -42,7 +43,12 @@ function M.RelativeDay:format_iso(current_date_time)
 		days_to_add = 1
 	end
 
-	return natdat_date.AbsoluteDate.add_days(current_absolute_date, days_to_add):format_iso(current_date_time)
+	return natdat_date.AbsoluteDate.add_days(current_absolute_date, days_to_add)
+end
+
+---@param current_date_time natdat.CurrentDateTime
+function M.RelativeDay:format_iso(current_date_time)
+	return self:resolve_date(current_date_time):format_iso(current_date_time)
 end
 
 ---@type natdat.RelativeDayVariant[]

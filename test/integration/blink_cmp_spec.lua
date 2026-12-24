@@ -3,38 +3,40 @@ local ChildNvim = dofile("test/integration/child_nvim.lua")
 describe("blink.cmp with blink.compat", function()
 	local child
 
-	before_each(function()
+	---@param options string Lua code of the options passed to cmp_natdat
+	local function start(options)
 		child = ChildNvim.start(
 			{ "blink.cmp", "blink.compat" },
-			[[
-				require("blink.compat").setup({})
-				require("cmp_natdat").setup({
-					cmp_kind_text = "NatDat",
-					highlight_group = "BlinkCmpKindText",
-				})
+			([[
+			require("blink.compat").setup({})
+			require("cmp_natdat").setup(%s)
 
-				local blink = require("blink.cmp")
-				blink.setup({
-					-- NOTE: does not require downloading a binary
-					fuzzy = { implementation = "lua" },
-					completion = {
-						menu = { draw = { columns = { { "label" }, { "kind_icon", "kind" } } } },
+			local blink = require("blink.cmp")
+			blink.setup({
+				-- NOTE: does not require downloading a binary
+				fuzzy = { implementation = "lua" },
+				completion = {
+					menu = { draw = { columns = { { "label" }, { "kind_icon", "kind" } } } },
+				},
+				sources = {
+					default = { "natdat" },
+					providers = {
+						natdat = { name = "natdat", module = "blink.compat.source" },
 					},
-					sources = {
-						default = { "natdat" },
-						providers = {
-							natdat = { name = "natdat", module = "blink.compat.source" },
-						},
-					},
-				})
+				},
+			})
 
-				function _G.get_labels()
-					return vim.tbl_map(function(item)
-						return item.label
-					end, blink.is_visible() and blink.get_items() or {})
-				end
-			]]
+			function _G.get_labels()
+				return vim.tbl_map(function(item)
+					return item.label
+				end, blink.is_visible() and blink.get_items() or {})
+			end
+		]]):format(options)
 		)
+	end
+
+	before_each(function()
+		start([[{ cmp_kind_text = "NatDat", highlight_group = "BlinkCmpKindText" }]])
 	end)
 
 	after_each(function()
@@ -78,5 +80,18 @@ describe("blink.cmp with blink.compat", function()
 				return lines[1]:find("NatDat", 1, true) ~= nil
 			]]
 		)
+	end)
+
+	it("inserts text from a custom formatter", function()
+		child:stop()
+		start([[{
+			formatter = {
+				format_date = function(date)
+					return string.format("%02d/%02d/%d", date.day, date.month, date.year)
+				end,
+			},
+		}]])
+
+		child:expect_completion("On @Oct 8 2021 2pm", "@October 8 2021 2pm", "On 08/10/2021 14:00")
 	end)
 end)

@@ -86,7 +86,8 @@ local function get_current_weekday(current_date_time)
 end
 
 ---@param current_date_time natdat.CurrentDateTime
-function M.DayOfWeek:format_iso(current_date_time)
+---@return natdat.AbsoluteDate
+function M.DayOfWeek:resolve_date(current_date_time)
 	local current_weekday = get_current_weekday(current_date_time)
 
 	local days_difference = self.day_of_week - current_weekday
@@ -97,9 +98,12 @@ function M.DayOfWeek:format_iso(current_date_time)
 	end
 
 	local current_absolute_date = natdat_date.AbsoluteDate.from_current_date_time(current_date_time)
-	local target_absolute_date = natdat_date.AbsoluteDate.add_days(current_absolute_date, days_difference)
+	return natdat_date.AbsoluteDate.add_days(current_absolute_date, days_difference)
+end
 
-	return target_absolute_date:format_iso(current_date_time)
+---@param current_date_time natdat.CurrentDateTime
+function M.DayOfWeek:format_iso(current_date_time)
+	return self:resolve_date(current_date_time):format_iso(current_date_time)
 end
 
 ---@type pcomb.Parser<natdat.DayOfWeek[]>
