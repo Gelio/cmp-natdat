@@ -93,6 +93,31 @@ describe("CmpNatDatSource", function()
 		end)
 	end)
 
+	describe("complete without matches", function()
+		local empty_response = { isIncomplete = true, items = {} }
+
+		it("responds once when there is no @ before the cursor", function()
+			assert.are.same({ empty_response }, complete(source, "today"))
+		end)
+
+		it("does not parse text that does not start with @", function()
+			local responses = {}
+			source:complete({ context = { cursor_before_line = " today" }, offset = 1 }, function(response)
+				table.insert(responses, response)
+			end)
+
+			assert.are.same({ empty_response }, responses)
+		end)
+
+		it("responds once when the text is not a date", function()
+			assert.are.same({ empty_response }, complete(source, "@foo"))
+		end)
+
+		it("responds once when only @ is typed", function()
+			assert.are.same({ empty_response }, complete(source, "@"))
+		end)
+	end)
+
 	describe("resolve", function()
 		---@param completion_item lsp.CompletionItem
 		---@return lsp.CompletionItem
