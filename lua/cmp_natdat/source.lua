@@ -55,15 +55,12 @@ function CmpNatDatSource:complete(params, callback)
 	local input = string.sub(params.context.cursor_before_line, params.offset)
 
 	if not vim.startswith(input, prefix) then
-		callback({ isIncomplete = true, items = {} })
+		return callback({ isIncomplete = true, items = {} })
 	end
 
 	local input_without_prefix = string.sub(input, string.len(prefix) + 1)
 
 	local results = natdat.parse(input_without_prefix)
-	if #results == 0 then
-		callback({ isIncomplete = true, items = {} })
-	end
 	local current_date_time = natdat_current_date_time.get_current_date_time()
 
 	callback({
@@ -101,7 +98,7 @@ end
 
 function CmpNatDatSource:get_keyword_pattern()
 	-- NOTE: allow spaces in completed text
-	return string.gsub([[PREFIX\(\k\| \|:\)*]], "PREFIX", prefix)
+	return prefix .. [[\(\k\| \|:\)*]]
 end
 
 return CmpNatDatSource
