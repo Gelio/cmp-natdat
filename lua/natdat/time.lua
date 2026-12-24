@@ -1,3 +1,4 @@
+local pbranch = require("pcomb.branch")
 local pcombinator = require("pcomb.combinator")
 local psequence = require("pcomb.sequence")
 local pcharacter = require("pcomb.character")
@@ -114,41 +115,69 @@ function M.TimeAMPM:format_iso()
 	return self:to_24h_time():format_iso()
 end
 
+---@param hour integer
+---@param minutes integer | pcomb.NIL
+---@param am_pm natdat.AMPM | pcomb.NIL
+---@return tluser.Result<natdat.Time24H | natdat.TimeAMPM, string>
+local function create_time(hour, minutes, am_pm)
+	if hour >= 24 then
+		return Result.err("Hour " .. hour .. " is too large. It must be less than 24")
+	end
+
+	if not pnil.is_NIL(minutes) and minutes >= 60 then
+		return Result.err("Minutes " .. minutes .. " is too large. It must be less than 60")
+	end
+
+	if pnil.is_NIL(am_pm) then
+		local time_24h = M.Time24H.new(hour, pnil.NIL_to_nil(minutes))
+		return Result.ok(time_24h)
+	end
+
+	if hour > 12 then
+		return Result.err("Hour " .. hour .. " is too large for an AM/PM hour. It must be at most 12")
+	end
+
+	local time_am_pm = M.TimeAMPM.new(hour, pnil.NIL_to_nil(minutes), am_pm)
+	return Result.ok(time_am_pm)
+end
+
+local opt_am_pm = pcombinator.opt(psequence.preceded(pcharacter.multispace0, M.am_pm))
+
 ---@type pcomb.Parser<natdat.Time24H | natdat.TimeAMPM>
 M.time = pcombinator.map_res(
 	psequence.sequence({
 		pcharacter.integer,
 		pcombinator.opt(psequence.preceded(pcharacter.tag(":"), pcharacter.integer)),
-		pcombinator.opt(psequence.preceded(pcharacter.multispace0, M.am_pm)),
+		opt_am_pm,
 	}),
-	---@param sequence_matches { [1]: integer, [2]: integer | pcomb.NIL, [3]: natdat.AMPM | pcomb.NIL }
-	---@return tluser.Result<natdat.Time24H | natdat.TimeAMPM>
-	function(sequence_matches)
-		local hour = sequence_matches[1]
-		if hour >= 24 then
-			return Result.err("Hour " .. hour .. " is too large. It must be less than 24")
-		end
-
-		local minutes = sequence_matches[2]
-
-		if not pnil.is_NIL(minutes) and minutes >= 60 then
-			return Result.err("Minutes " .. minutes .. " is too large. It must be less than 60")
-		end
-
-		local am_pm = sequence_matches[3]
-
-		if pnil.is_NIL(am_pm) then
-			local time_24h = M.Time24H.new(hour, pnil.NIL_to_nil(minutes))
-			return Result.ok(time_24h)
-		end
-
-		if hour > 12 then
-			return Result.err("Hour " .. hour .. " is too large for an AM/PM hour. It must be at most 12")
-		end
-
-		local time_am_pm = M.TimeAMPM.new(hour, pnil.NIL_to_nil(minutes), am_pm)
-		return Result.ok(time_am_pm)
+	---@param results { [1]: integer, [2]: integer | pcomb.NIL, [3]: natdat.AMPM | pcomb.NIL }
+	function(results)
+		return create_time(results[1], results[2], results[3])
 	end
 )
+
+---@type pcomb.Parser<natdat.Time24H | natdat.TimeAMPM>
+local time_without_colon = pcombinator.map_res(
+	psequence.sequence({
+		-- 3 or 4 digits, not followed by another digit or a colon
+		pcharacter.regexp("%d%d?%d%d%f[^%d:]"),
+		opt_am_pm,
+	}),
+	---@param results { [1]: string, [2]: natdat.AMPM | pcomb.NIL }
+	function(results)
+		local digits = results[1]
+		local hour = assert(tonumber(digits:sub(1, -3)))
+		local minutes = assert(tonumber(digits:sub(-2)))
+
+		return create_time(hour, minutes, results[2])
+	end
+)
+
+---Like `M.time`, but the colon can be skipped, e.g. `725` is 7:25.
+---
+---Use only where a time is expected. After an absolute date, a number without a
+---colon could also be a year.
+---@type pcomb.Parser<natdat.Time24H | natdat.TimeAMPM>
+M.time_with_opt_colon = pbranch.alt({ time_without_colon, M.time })
 
 return M

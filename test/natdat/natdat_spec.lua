@@ -44,4 +44,22 @@ describe("parse", function()
 			natdat_time.TimeAMPM.new(5, nil, "pm"),
 		}, result)
 	end)
+
+	it("allows skipping the colon where a time is expected", function()
+		local time = natdat_time.Time24H.new(7, 25)
+
+		assert.are.same({ time }, natdat.parse("725"))
+		assert.are.same({
+			natdat_datelike.DatelikeAndTime.new(natdat_relative_day.RelativeDay.new("tomorrow"), time),
+		}, natdat.parse("tomorrow 725"))
+		assert.are.same({
+			natdat_datelike.DatelikeAndTime.new(natdat_day_of_week.DayOfWeek.new(1, "last"), time),
+		}, natdat.parse("last Monday 725"))
+	end)
+
+	it("treats a number after an absolute date as a year", function()
+		assert.are.same({
+			natdat_date.AbsoluteDate.new(2, natdat_date.Month.new(10), 725),
+		}, natdat.parse("Oct 2 725"))
+	end)
 end)

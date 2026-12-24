@@ -324,3 +324,33 @@ describe("time", function()
 		)
 	end)
 end)
+
+describe("time_with_opt_colon", function()
+	for text, expected_time in pairs({
+		["725"] = natdat_time.Time24H.new(7, 25),
+		["0725"] = natdat_time.Time24H.new(7, 25),
+		["1420"] = natdat_time.Time24H.new(14, 20),
+		["725pm"] = natdat_time.TimeAMPM.new(7, 25, "pm"),
+		["1130 a"] = natdat_time.TimeAMPM.new(11, 30, "am"),
+		-- The same as in the `time` parser
+		["5"] = natdat_time.Time24H.new(5, nil),
+		["14"] = natdat_time.Time24H.new(14, nil),
+		["7:25"] = natdat_time.Time24H.new(7, 25),
+		["2pm"] = natdat_time.TimeAMPM.new(2, nil, "pm"),
+	}) do
+		it("parses '" .. text .. "'", function()
+			local result = natdat_time.time_with_opt_colon({ text = text, offset = 1 })
+
+			assert.are.same(
+				Result.ok({ input = { text = text, offset = text:len() + 1 }, output = expected_time }),
+				result
+			)
+		end)
+	end
+
+	for _, text in ipairs({ "72", "2420", "760", "1420pm", "12345" }) do
+		it("does not parse '" .. text .. "'", function()
+			assert.is_true(natdat_time.time_with_opt_colon({ text = text, offset = 1 }):is_err())
+		end)
+	end
+end)
