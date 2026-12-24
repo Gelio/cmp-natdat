@@ -46,4 +46,21 @@ describe("setup", function()
 		assert.are.same({ kind_text = "NatDat", kind_hl_group = "CmpItemKindNatDat" }, get_completion_item().cmp)
 		assert.are.equal("BlinkCmpKindText", get_highlight().link)
 	end)
+
+	it("keeps the highlight group after changing the colorscheme", function()
+		cmp_natdat.setup({ highlight_group = "BlinkCmpKindText" })
+
+		vim.cmd.colorscheme("habamax")
+
+		assert.are.equal("BlinkCmpKindText", get_highlight().link)
+	end)
+
+	it("uses the latest options when called multiple times", function()
+		cmp_natdat.setup({ highlight_group = "Red" })
+		cmp_natdat.setup({ highlight_group = "Blue" })
+
+		vim.cmd.colorscheme("habamax")
+
+		assert.are.equal("Blue", get_highlight().link)
+	end)
 end)
