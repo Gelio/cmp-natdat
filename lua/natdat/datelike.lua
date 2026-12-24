@@ -51,6 +51,35 @@ function M.DatelikeAndTime:format_iso(current_date_time)
 	return self.datelike:format_iso(current_date_time) .. formatted_time
 end
 
+---Adds `time` to each of the `datelikes`, if there is any time.
+---@param datelikes natdat.Datelike[]
+---@param time pcomb.NIL | natdat.Time
+---@return natdat.Datelike[] | natdat.DatelikeAndTime[]
+local function add_opt_time(datelikes, time)
+	if pnil.is_NIL(time) then
+		return datelikes
+	end
+
+	return vim.tbl_map(function(datelike)
+		return M.DatelikeAndTime.new(datelike, time)
+	end, datelikes)
+end
+
+---@param datelikes_parser pcomb.Parser<natdat.Datelike[]>
+---@return pcomb.Parser<natdat.Datelike[] | natdat.DatelikeAndTime[]>
+local function datelikes_and_opt_time(datelikes_parser)
+	return pcombinator.map(
+		psequence.sequence({
+			datelikes_parser,
+			pcombinator.opt(psequence.preceded(pcharacter.multispace0, natdat_time.time)),
+		}),
+		---@param results { [1]: natdat.Datelike[], [2]: pcomb.NIL | natdat.Time }
+		function(results)
+			return add_opt_time(results[1], results[2])
+		end
+	)
+end
+
 ---Month -> (AbsoluteDate + Time?)
 ---@type pcomb.Parser<natdat.Month[] | natdat.AbsoluteDate[] | natdat.DatelikeAndTime[]>
 M.starting_with_month = pcombinator.flat_map(
@@ -69,16 +98,7 @@ M.starting_with_month = pcombinator.flat_map(
 					return months
 				end
 
-				local absolute_dates = results[1]
-				local time = results[2]
-
-				if pnil.is_NIL(time) then
-					return absolute_dates
-				end
-
-				return vim.tbl_map(function(absolute_date)
-					return M.DatelikeAndTime.new(absolute_date, time)
-				end, absolute_dates)
+				return add_opt_time(results[1], results[2])
 			end
 		)
 	end
@@ -86,58 +106,10 @@ M.starting_with_month = pcombinator.flat_map(
 
 --- DayOfWeek + Time?
 ---@type pcomb.Parser<natdat.DayOfWeek[] | natdat.DatelikeAndTime[]>
-M.day_of_week_and_opt_time = pcombinator.map(
-	psequence.sequence({
-		natdat_day_of_week.day_of_week,
-		pcombinator.opt(psequence.preceded(pcharacter.multispace0, natdat_time.time)),
-	}),
-	---@param results { [1]: natdat.DayOfWeek[], [2]: pcomb.NIL | natdat.Time }
-	---@return natdat.DayOfWeek[] | natdat.DatelikeAndTime[]
-	function(results)
-		local days_of_week = results[1]
-		local time = results[2]
-
-		if pnil.is_NIL(time) then
-			return days_of_week
-		end
-
-		return vim.tbl_map(
-			---@param day_of_week natdat.DayOfWeek
-			---@return natdat.DatelikeAndTime
-			function(day_of_week)
-				return M.DatelikeAndTime.new(day_of_week, time)
-			end,
-			days_of_week
-		)
-	end
-)
+M.day_of_week_and_opt_time = datelikes_and_opt_time(natdat_day_of_week.day_of_week)
 
 --- RelativeDay + Time?
 ---@type pcomb.Parser<natdat.RelativeDay[] | natdat.DatelikeAndTime[]>
-M.relative_day_and_opt_time = pcombinator.map(
-	psequence.sequence({
-		natdat_relative_day.relative_day,
-		pcombinator.opt(psequence.preceded(pcharacter.multispace0, natdat_time.time)),
-	}),
-	---@param results { [1]: natdat.RelativeDay[], [2]: pcomb.NIL | natdat.Time }
-	---@return natdat.RelativeDay[] | natdat.DatelikeAndTime[]
-	function(results)
-		local relative_days = results[1]
-		local time = results[2]
-
-		if pnil.is_NIL(time) then
-			return relative_days
-		end
-
-		return vim.tbl_map(
-			---@param relative_day natdat.RelativeDay
-			---@return natdat.DatelikeAndTime
-			function(relative_day)
-				return M.DatelikeAndTime.new(relative_day, time)
-			end,
-			relative_days
-		)
-	end
-)
+M.relative_day_and_opt_time = datelikes_and_opt_time(natdat_relative_day.relative_day)
 
 return M
