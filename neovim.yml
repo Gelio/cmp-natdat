@@ -13,5 +13,11 @@ globals:
     args:
       - type: string
       - type: function
+  before_each:
+    args:
+      - type: function
+  after_each:
+    args:
+      - type: function
   assert:
     any: true
