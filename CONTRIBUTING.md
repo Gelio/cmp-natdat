@@ -15,8 +15,8 @@ In either case, make sure to follow these guidelines:
 
    I would also appreciate adding new tests for the functionalities you add.
 
-2. Use [StyLua](https://github.com/JohnnyMorganz/StyLua) for formatting Lua
-   code and [selene](https://github.com/Kampfkarren/selene) for linting it.
+2. Use [StyLua](https://github.com/JohnnyMorganz/StyLua) for formatting Lua code
+   and [selene](https://github.com/Kampfkarren/selene) for linting it.
 
    With both installed, `make lint` runs the same checks as CI.
 
