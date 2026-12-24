@@ -3,6 +3,8 @@ local M = {}
 local Result = require("tluser")
 
 ---Invokes `parser` 0 or more times and collects the results.
+---Returns an error if `parser` succeeds without consuming any input, because it
+---would keep succeeding forever.
 ---
 ---@generic Output
 ---@param parser pcomb.Parser<Output>
@@ -17,6 +19,10 @@ function M.many0(parser)
 			if result:is_ok() then
 				---@type pcomb.Result<unknown>
 				local pcomb_res = result.value
+				if pcomb_res.input.offset == input.offset then
+					return Result.err("The parser passed to many0 or many1 did not consume any input")
+				end
+
 				input = pcomb_res.input
 				table.insert(results, pcomb_res.output)
 			else

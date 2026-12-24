@@ -11,13 +11,14 @@ function M.sequence(parsers)
 		---@type unknown[]
 		local results = {}
 
-		for _, parser in ipairs(parsers) do
+		for index, parser in ipairs(parsers) do
 			local result = parser(input)
 			if result:is_ok() then
 				---@type pcomb.Result<unknown>
 				local pcomb_res = result.value
 				input = pcomb_res.input
-				table.insert(results, pcomb_res.output)
+				-- NOTE: `table.insert` would skip `nil` outputs and shift the next ones
+				results[index] = pcomb_res.output
 			else
 				return Result.err({ message = "Could not match a sequence of parsers", cause = result.error })
 			end

@@ -6,6 +6,12 @@ local pnil = require("pcomb.nil")
 local Result = require("tluser")
 
 describe("sequence", function()
+	it("keeps the position of results when a parser outputs nil", function()
+		local parser = psequence.preceded(pcombinator.end_of_input, pcharacter.multispace0)
+
+		assert.are.equal("", parser({ text = "", offset = 1 }).value.output)
+	end)
+
 	it("returns the results of all parsers", function()
 		local parser = psequence.sequence({
 			pcharacter.alpha1,
