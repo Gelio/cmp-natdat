@@ -94,4 +94,4 @@ It exposes multiple `pcomb` parsers for various structures, such as
 ### `cmp_natdat`
 
 This is a thin wrapper around `natdat` that adapts its results into `nvim-cmp`
-suggestions.
+suggestions. blink.cmp uses the same source through blink.compat.
