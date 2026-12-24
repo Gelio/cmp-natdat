@@ -1,31 +1,69 @@
-# Inspired by
-# https://github.com/folke/lazy.nvim/blob/main/.github/workflows/ci.yml
-
 name: CI
 on:
   push:
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   tests:
+    name: tests (Neovim ${{ matrix.neovim }})
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+        neovim: [v0.10.4, stable, nightly]
+    runs-on: ubuntu-latest
+    # NOTE: breakage in nightly Neovim should be visible, but it should not block
+    # changes to the plugin
+    continue-on-error: ${{ matrix.neovim == 'nightly' }}
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Neovim
-        shell: bash
+        env:
+          NEOVIM_VERSION: ${{ matrix.neovim }}
         run: |
-          mkdir -p /tmp/nvim
-          wget -q https://github.com/neovim/neovim/releases/download/nightly/nvim.appimage -O /tmp/nvim/nvim.appimage
-          cd /tmp/nvim
-          chmod a+x ./nvim.appimage
-          ./nvim.appimage --appimage-extract
-          echo "/tmp/nvim/squashfs-root/usr/bin/" >> $GITHUB_PATH
+          mkdir -p "$RUNNER_TEMP/nvim"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$RUNNER_TEMP/nvim.tar.gz" \
+            "https://github.com/neovim/neovim/releases/download/$NEOVIM_VERSION/nvim-linux-x86_64.tar.gz"
+          tar -xzf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP/nvim" --strip-components=1
+          echo "$RUNNER_TEMP/nvim/bin" >> "$GITHUB_PATH"
 
       - name: Run tests
         run: |
           nvim --version
           make test
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SELENE_VERSION: 0.33.0
+      STYLUA_VERSION: 2.7.0
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install selene and StyLua
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$RUNNER_TEMP/selene.zip" \
+            "https://github.com/Kampfkarren/selene/releases/download/$SELENE_VERSION/selene-$SELENE_VERSION-linux.zip"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$RUNNER_TEMP/stylua.zip" \
+            "https://github.com/JohnnyMorganz/StyLua/releases/download/v$STYLUA_VERSION/stylua-linux-x86_64.zip"
+          unzip -q "$RUNNER_TEMP/selene.zip" -d "$RUNNER_TEMP/bin"
+          unzip -q "$RUNNER_TEMP/stylua.zip" -d "$RUNNER_TEMP/bin"
+          chmod +x "$RUNNER_TEMP/bin/selene" "$RUNNER_TEMP/bin/stylua"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Lint
+        run: make lint
