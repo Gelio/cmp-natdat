@@ -29,6 +29,8 @@ local prefix = "@"
 
 local natdat = require("natdat")
 local natdat_date = require("natdat.date")
+local natdat_datelike = require("natdat.datelike")
+local natdat_time = require("natdat.time")
 local natdat_current_date_time = require("natdat.current_date_time")
 
 ---February 29 does not exist if the current year, which is used when the user
@@ -42,24 +44,40 @@ local function exists_in_current_year(current_date_time, item)
 	return getmetatable(datelike) ~= natdat_date.AbsoluteDate or datelike:is_valid(current_date_time.year)
 end
 
+---@param item natdat.Item
+---@return boolean
+local function is_time(item)
+	local metatable = getmetatable(item)
+	return metatable == natdat_time.Time24H or metatable == natdat_time.TimeAMPM
+end
+
+---@param current_date_time natdat.CurrentDateTime
+---@param item natdat.Item
+---@return string? # `nil` if the item does not specify a date
+local function resolve_iso_date_time(current_date_time, item)
+	-- NOTE: just `Month`s do not resolve to any ISO date time, because the date is not clear
+	if getmetatable(item) == natdat_date.Month then
+		return nil
+	end
+
+	if is_time(item) then
+		local current_date = natdat_date.AbsoluteDate.from_current_date_time(current_date_time)
+		return natdat_datelike.DatelikeAndTime.new(current_date, item):format_iso(current_date_time)
+	end
+
+	return item:format_iso(current_date_time)
+end
+
 ---@param current_date_time natdat.CurrentDateTime
 ---@param item natdat.Item
 ---@return lsp.CompletionItem
 local function natdat_item_to_completion_item(current_date_time, item)
-	---@type string?
-	local iso_date_time = nil
-
-	-- NOTE: just `Month`s do not resolve to any ISO date time, because the date is not clear
-	if getmetatable(item) ~= natdat_date.Month then
-		iso_date_time = item:format_iso(current_date_time)
-	end
-
 	local label = prefix .. item:format_original()
 
 	---@type lsp.CompletionItem
 	local completion_item = {
 		label = label,
-		data = iso_date_time,
+		data = resolve_iso_date_time(current_date_time, item),
 		-- NOTE: extra space to keep the results when the user is still typing
 		-- their parts
 		filterText = label .. " ",

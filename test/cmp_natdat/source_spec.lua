@@ -75,6 +75,8 @@ describe("CmpNatDatSource", function()
 			["@Oct 8 2021"] = "2021-10-08",
 			["@Oct 8"] = "2023-10-08",
 			["@today 14:20"] = "2023-10-12 14:20",
+			["@7:25"] = "2023-10-12 7:25",
+			["@5pm"] = "2023-10-12 17:00",
 		}) do
 			it("resolves " .. text .. " to " .. expected_date, function()
 				local responses = complete(source, text)
