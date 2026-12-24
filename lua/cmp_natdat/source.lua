@@ -1,13 +1,21 @@
+---Fields of a completion item that blink.cmp uses to show its kind
+---@class cmp_natdat.BlinkKind
+---@field kind_name string?
+---@field kind_hl string?
+
 ---@class CmpNatDatSource
 ---@field private cmp_completion_extension lsp.internal.CmpCompletionExtension
+---@field private blink_kind cmp_natdat.BlinkKind
 local CmpNatDatSource = {}
 CmpNatDatSource.__index = CmpNatDatSource
 
 ---@param cmp_completion_extension lsp.internal.CmpCompletionExtension
-function CmpNatDatSource.new(cmp_completion_extension)
+---@param blink_kind cmp_natdat.BlinkKind?
+function CmpNatDatSource.new(cmp_completion_extension, blink_kind)
 	---@type CmpNatDatSource
 	local source = {
 		cmp_completion_extension = cmp_completion_extension,
+		blink_kind = blink_kind or {},
 	}
 
 	return setmetatable(source, CmpNatDatSource)
@@ -68,7 +76,7 @@ function CmpNatDatSource:complete(params, callback)
 		items = vim.tbl_map(function(item)
 			local completion_item = natdat_item_to_completion_item(current_date_time, item)
 			completion_item.cmp = self.cmp_completion_extension
-			return completion_item
+			return vim.tbl_extend("error", completion_item, self.blink_kind)
 		end, results),
 	})
 end

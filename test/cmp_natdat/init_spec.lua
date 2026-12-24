@@ -36,14 +36,20 @@ describe("setup", function()
 	it("registers the source with the default options", function()
 		cmp_natdat.setup()
 
-		assert.are.same({ kind_text = "Text", kind_hl_group = "CmpItemKindNatDat" }, get_completion_item().cmp)
+		local completion_item = get_completion_item()
+		assert.are.same({ kind_text = "Text", kind_hl_group = "CmpItemKindNatDat" }, completion_item.cmp)
+		assert.is_nil(completion_item.kind_name)
+		assert.is_nil(completion_item.kind_hl)
 		assert.are.equal("CmpItemKindText", get_highlight().link)
 	end)
 
 	it("uses the provided options", function()
 		cmp_natdat.setup({ cmp_kind_text = "NatDat", highlight_group = "BlinkCmpKindText" })
 
-		assert.are.same({ kind_text = "NatDat", kind_hl_group = "CmpItemKindNatDat" }, get_completion_item().cmp)
+		local completion_item = get_completion_item()
+		assert.are.same({ kind_text = "NatDat", kind_hl_group = "CmpItemKindNatDat" }, completion_item.cmp)
+		assert.are.equal("NatDat", completion_item.kind_name)
+		assert.are.equal("CmpItemKindNatDat", completion_item.kind_hl)
 		assert.are.equal("BlinkCmpKindText", get_highlight().link)
 	end)
 

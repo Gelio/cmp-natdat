@@ -36,7 +36,16 @@ function M.setup(config)
 		kind_hl_group = cmp_natdat_common.COMPLETION_HIGHLIGHT_GROUP,
 	}
 
-	require("cmp").register_source("natdat", require("cmp_natdat.source").new(cmp_completion_extension))
+	---blink.cmp ignores `cmp_completion_extension` and reads these fields instead.
+	---Only options set explicitly are passed, so by default blink.cmp uses its own
+	---label and highlight group.
+	---@type cmp_natdat.BlinkKind
+	local blink_kind = {
+		kind_name = config.cmp_kind_text,
+		kind_hl = config.highlight_group and cmp_natdat_common.COMPLETION_HIGHLIGHT_GROUP,
+	}
+
+	require("cmp").register_source("natdat", require("cmp_natdat.source").new(cmp_completion_extension, blink_kind))
 end
 
 return M
