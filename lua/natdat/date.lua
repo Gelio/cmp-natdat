@@ -88,6 +88,29 @@ function M.AbsoluteDate.from_current_date_time(current_date_time)
 	)
 end
 
+local days_in_months = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }
+
+---@param year integer
+local function is_leap_year(year)
+	return year % 4 == 0 and (year % 100 ~= 0 or year % 400 == 0)
+end
+
+---Checks that the day exists in the month, e.g. there is no February 30.
+---
+---February 29 without a year is valid, unless a `default_year` is provided and
+---it is not a leap year.
+---@param default_year integer? Used when the date does not have a year
+---@return boolean
+function M.AbsoluteDate:is_valid(default_year)
+	local days_in_month = days_in_months[self.month.index]
+	local year = self.year or default_year
+	if self.month.index == 2 and (year == nil or is_leap_year(year)) then
+		days_in_month = 29
+	end
+
+	return self.day_of_month >= 1 and self.day_of_month <= days_in_month
+end
+
 ---@param absolute_date natdat.AbsoluteDate
 ---@param number_of_days integer
 function M.AbsoluteDate.add_days(absolute_date, number_of_days)
@@ -160,11 +183,20 @@ function M.absolute_date(months)
 			local day_of_month = results[1]
 			local year = pnil.NIL_to_nil(results[2])
 
-			-- TODO: verify if day_of_month is a valid day for these months
+			---@type natdat.AbsoluteDate[]
+			local valid_dates = {}
+			for _, month in ipairs(months) do
+				local absolute_date = M.AbsoluteDate.new(day_of_month, month, year)
+				if absolute_date:is_valid() then
+					table.insert(valid_dates, absolute_date)
+				end
+			end
 
-			return Result.ok(vim.tbl_map(function(month)
-				return M.AbsoluteDate.new(day_of_month, month, year)
-			end, months))
+			if #valid_dates == 0 then
+				return Result.err("Day " .. day_of_month .. " does not exist in any of the matched months")
+			end
+
+			return Result.ok(valid_dates)
 		end
 	)
 end

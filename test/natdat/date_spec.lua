@@ -199,4 +199,54 @@ describe("absolute_date", function()
 
 		assert.is_true(result:is_err())
 	end)
+
+	---@param text string
+	---@param months natdat.Month[]
+	local function parse(text, months)
+		return natdat_date.absolute_date(months)({ text = text, offset = 1 })
+	end
+
+	it("only matches months that have the given day", function()
+		local january, june, july = natdat_date.Month.new(1), natdat_date.Month.new(6), natdat_date.Month.new(7)
+
+		assert.are.same({
+			natdat_date.AbsoluteDate.new(31, january, nil),
+			natdat_date.AbsoluteDate.new(31, july, nil),
+		}, parse("31", { january, june, july }).value.output)
+	end)
+
+	it("does not match days that do not exist", function()
+		local february, october = natdat_date.Month.new(2), natdat_date.Month.new(10)
+
+		assert.is_true(parse("0", { october }):is_err())
+		assert.is_true(parse("32", { october }):is_err())
+		assert.is_true(parse("30", { february }):is_err())
+	end)
+
+	it("matches February 29 only in leap years, or without a year", function()
+		local february = natdat_date.Month.new(2)
+
+		assert.is_true(parse("29", { february }):is_ok())
+		assert.is_true(parse("29 2024", { february }):is_ok())
+		assert.is_true(parse("29 2000", { february }):is_ok())
+		assert.is_true(parse("29 2023", { february }):is_err())
+		assert.is_true(parse("29 2100", { february }):is_err())
+	end)
+end)
+
+describe("AbsoluteDate", function()
+	describe("is_valid", function()
+		it("uses the default year when the date does not have one", function()
+			local february_29 = natdat_date.AbsoluteDate.new(29, natdat_date.Month.new(2), nil)
+
+			assert.is_true(february_29:is_valid(2024))
+			assert.is_false(february_29:is_valid(2023))
+		end)
+
+		it("prefers the year of the date", function()
+			local february_29_2024 = natdat_date.AbsoluteDate.new(29, natdat_date.Month.new(2), 2024)
+
+			assert.is_true(february_29_2024:is_valid(2023))
+		end)
+	end)
 end)
