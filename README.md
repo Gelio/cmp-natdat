@@ -16,6 +16,7 @@ https://github.com/Gelio/cmp-natdat/assets/889383/1d6d388d-2a10-4923-9156-b99764
 - `@last Friday 2pm` -> `2023-10-06 14:00`
 - `@Oct 8 2021` -> `2021-10-08`
 - `@today 14:20` -> `2023-10-13 14:20`
+- `@7:25` -> `2023-10-13 7:25`
 
 ## Features
 
@@ -26,7 +27,7 @@ https://github.com/Gelio/cmp-natdat/assets/889383/1d6d388d-2a10-4923-9156-b99764
   - days of week (Monday -> Sunday), with optional `last`/`next` modifier and
     time
   - full dates: month, day, optional year, optional time
-  - time: am/pm, or 24h format
+  - time: am/pm, or 24h format. Without a date, it uses the current date
 
 ## Setup
 
