@@ -80,7 +80,7 @@ M.integer = combinator.map_res(
 		local integer = tonumber(integer_str)
 		if type(integer) == "nil" then
 			-- NOTE: this is very unlikely, since we only parsed digits
-			return Result.err("Could not parse digits " .. integer)
+			return Result.err("Could not parse digits " .. integer_str)
 		else
 			return Result.ok(integer)
 		end

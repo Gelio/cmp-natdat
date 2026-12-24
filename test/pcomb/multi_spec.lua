@@ -3,6 +3,12 @@ local pmulti = require("pcomb.multi")
 local Result = require("tluser")
 
 describe("many0", function()
+	it("returns an error instead of looping forever when the parser does not consume input", function()
+		local result = pmulti.many0(pcharacter.multispace0)({ text = "hey", offset = 1 })
+
+		assert.is_true(result:is_err())
+	end)
+
 	it("aggregates as many matches as possible", function()
 		local parser = pmulti.many0(pcharacter.tag("hey"))
 		local text = "heyheyyouyou"
