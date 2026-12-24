@@ -23,7 +23,7 @@ local parsers = {
 		end
 	),
 	pcombinator.map(
-		natdat_time.time,
+		natdat_time.time_with_opt_colon,
 		---@param time natdat.Time
 		function(time)
 			return { time }

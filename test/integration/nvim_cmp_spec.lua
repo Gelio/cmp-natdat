@@ -36,6 +36,13 @@ describe("nvim-cmp", function()
 		child:expect_completion("@Oct 8 2021 2pm", "@October 8 2021 2pm", "2021-10-08 14:00")
 	end)
 
+	it("completes a time without a colon", function()
+		child:type("@today 725")
+		child:expect({ "@today 7:25" }, "return get_labels()")
+		child:type("@tomorrow 1420")
+		child:expect({ "@tomorrow 14:20" }, "return get_labels()")
+	end)
+
 	it("shows completions again once a partially typed date becomes valid", function()
 		child:type("@Feb 29 202")
 		child:expect({}, "return get_labels()")

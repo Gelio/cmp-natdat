@@ -71,7 +71,7 @@ local function datelikes_and_opt_time(datelikes_parser)
 	return pcombinator.map(
 		psequence.sequence({
 			datelikes_parser,
-			pcombinator.opt(psequence.preceded(pcharacter.multispace0, natdat_time.time)),
+			pcombinator.opt(psequence.preceded(pcharacter.multispace0, natdat_time.time_with_opt_colon)),
 		}),
 		---@param results { [1]: natdat.Datelike[], [2]: pcomb.NIL | natdat.Time }
 		function(results)
