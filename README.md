@@ -108,6 +108,11 @@ the `setup()` method:
   Default: `CmpItemKindText` in nvim-cmp. blink.cmp uses its own highlight group
   unless this option is set.
 
+- `formatter` - functions that format the inserted date and time. See
+  [Custom date and time format](#custom-date-and-time-format).
+
+  Default: ISO format
+
 Example:
 
 ```lua
@@ -121,6 +126,36 @@ Example:
 ```
 
 ![cmp-natdat completions in the nvim-cmp popup are labeled "NatDat" in red](https://github.com/Gelio/cmp-natdat/assets/889383/52730df8-e355-4f4e-842f-d4cb283fbb12)
+
+### Custom date and time format
+
+By default, dates are inserted in the ISO format, for example `2021-10-08 7:25`.
+Use the `formatter` option to change it:
+
+```lua
+{
+    "Gelio/cmp-natdat",
+    opts = {
+        formatter = {
+            format_date = function(date)
+                return string.format("%02d/%02d/%d", date.day, date.month, date.year)
+            end,
+            format_time = function(time)
+                return string.format("%02d:%02d", time.hour, time.minutes)
+            end,
+        },
+    },
+}
+```
+
+- `format_date` receives a table with `year`, `month` (1-12) and `day`.
+- `format_time` receives a table with `hour` (0-23) and `minutes`.
+
+Both functions are optional and must return a string without line breaks. When
+one is missing, the default format is used for that part. The date and time are
+separated by a space. The labels in the completions popup do not change.
+
+![Dates inserted as 08/10/2021 and 09/10/2021 07:25 using a custom formatter](./docs/images/formatter.png)
 
 ### Calendar icon
 
@@ -147,6 +182,8 @@ appearance = {
     },
 },
 ```
+
+![cmp-natdat completions in the blink.cmp popup use the calendar icon and the "NatDat" label](./docs/images/blink-cmp.png)
 
 ## WARNING: cool tech inside
 

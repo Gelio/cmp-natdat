@@ -50,6 +50,10 @@ function M.Time24H:format_iso()
 	return string.format("%d:%02d", self.hour, self.minutes or 0)
 end
 
+function M.Time24H:to_24h_time()
+	return self
+end
+
 function M.Time24H:format_original()
 	return self:format_iso()
 end

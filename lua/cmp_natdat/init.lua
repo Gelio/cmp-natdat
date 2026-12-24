@@ -19,7 +19,7 @@ function M.setup(config)
 	config = config or {}
 
 	---@type cmp_natdat.FullConfig
-	local full_config = vim.tbl_extend("force", cmp_natdat_config.default, config)
+	local full_config = vim.tbl_deep_extend("force", cmp_natdat_config.default, config)
 
 	set_completion_highlight_group(full_config.highlight_group)
 	-- NOTE: `:colorscheme` clears highlight groups, so the link has to be restored
@@ -45,7 +45,8 @@ function M.setup(config)
 		kind_hl = config.highlight_group and cmp_natdat_common.COMPLETION_HIGHLIGHT_GROUP,
 	}
 
-	require("cmp").register_source("natdat", require("cmp_natdat.source").new(cmp_completion_extension, blink_kind))
+	local source = require("cmp_natdat.source").new(cmp_completion_extension, blink_kind, full_config.formatter)
+	require("cmp").register_source("natdat", source)
 end
 
 return M

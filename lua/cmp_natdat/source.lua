@@ -1,3 +1,5 @@
+local cmp_natdat_config = require("cmp_natdat.config")
+
 ---Fields of a completion item that blink.cmp uses to show its kind
 ---@class cmp_natdat.BlinkKind
 ---@field kind_name string?
@@ -6,16 +8,19 @@
 ---@class CmpNatDatSource
 ---@field private cmp_completion_extension lsp.internal.CmpCompletionExtension
 ---@field private blink_kind cmp_natdat.BlinkKind
+---@field private formatter cmp_natdat.Formatter
 local CmpNatDatSource = {}
 CmpNatDatSource.__index = CmpNatDatSource
 
 ---@param cmp_completion_extension lsp.internal.CmpCompletionExtension
 ---@param blink_kind cmp_natdat.BlinkKind?
-function CmpNatDatSource.new(cmp_completion_extension, blink_kind)
+---@param formatter cmp_natdat.Formatter?
+function CmpNatDatSource.new(cmp_completion_extension, blink_kind, formatter)
 	---@type CmpNatDatSource
 	local source = {
 		cmp_completion_extension = cmp_completion_extension,
 		blink_kind = blink_kind or {},
+		formatter = formatter or cmp_natdat_config.default.formatter,
 	}
 
 	return setmetatable(source, CmpNatDatSource)
@@ -29,7 +34,7 @@ local prefix = "@"
 
 local natdat = require("natdat")
 local natdat_date = require("natdat.date")
-local natdat_datelike = require("natdat.datelike")
+local natdat_now = require("natdat.now")
 local natdat_time = require("natdat.time")
 local natdat_current_date_time = require("natdat.current_date_time")
 
@@ -53,31 +58,55 @@ end
 
 ---@param current_date_time natdat.CurrentDateTime
 ---@param item natdat.Item
+---@return natdat.AbsoluteDate, natdat.Time?
+local function resolve_date_and_time(current_date_time, item)
+	local current_date = natdat_date.AbsoluteDate.from_current_date_time(current_date_time)
+
+	if getmetatable(item) == natdat_now.Now then
+		return current_date, natdat_time.Time24H.new(current_date_time.hour, current_date_time.minutes)
+	elseif is_time(item) then
+		return current_date, item
+	end
+
+	local datelike = item.datelike or item
+	return datelike:resolve_date(current_date_time), item.time
+end
+
+---@param formatter cmp_natdat.Formatter
+---@param current_date_time natdat.CurrentDateTime
+---@param item natdat.Item
 ---@return string? # `nil` if the item does not specify a date
-local function resolve_iso_date_time(current_date_time, item)
-	-- NOTE: just `Month`s do not resolve to any ISO date time, because the date is not clear
+local function format_item(formatter, current_date_time, item)
+	-- NOTE: just `Month`s do not resolve to any date, because the date is not clear
 	if getmetatable(item) == natdat_date.Month then
 		return nil
 	end
 
-	if is_time(item) then
-		local current_date = natdat_date.AbsoluteDate.from_current_date_time(current_date_time)
-		return natdat_datelike.DatelikeAndTime.new(current_date, item):format_iso(current_date_time)
+	local date, time = resolve_date_and_time(current_date_time, item)
+	local formatted_date = formatter.format_date({
+		year = date.year,
+		month = date.month.index,
+		day = date.day_of_month,
+	})
+	if time == nil then
+		return formatted_date
 	end
 
-	return item:format_iso(current_date_time)
+	local time_24h = time:to_24h_time()
+	return formatted_date .. " " .. formatter.format_time({ hour = time_24h.hour, minutes = time_24h.minutes or 0 })
 end
 
+---@param formatter cmp_natdat.Formatter
 ---@param current_date_time natdat.CurrentDateTime
 ---@param item natdat.Item
 ---@return lsp.CompletionItem
-local function natdat_item_to_completion_item(current_date_time, item)
+local function natdat_item_to_completion_item(formatter, current_date_time, item)
 	local label = prefix .. item:format_original()
 
 	---@type lsp.CompletionItem
 	local completion_item = {
 		label = label,
-		data = resolve_iso_date_time(current_date_time, item),
+		data = format_item(formatter, current_date_time, item),
 		-- NOTE: extra space to keep the results when the user is still typing
 		-- their parts
 		filterText = label .. " ",
@@ -105,7 +134,7 @@ function CmpNatDatSource:complete(params, callback)
 	callback({
 		isIncomplete = true,
 		items = vim.tbl_map(function(item)
-			local completion_item = natdat_item_to_completion_item(current_date_time, item)
+			local completion_item = natdat_item_to_completion_item(self.formatter, current_date_time, item)
 			completion_item.cmp = self.cmp_completion_extension
 			return vim.tbl_extend("error", completion_item, self.blink_kind)
 		end, results),

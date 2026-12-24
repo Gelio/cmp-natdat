@@ -3,25 +3,30 @@ local ChildNvim = dofile("test/integration/child_nvim.lua")
 describe("nvim-cmp", function()
 	local child
 
-	before_each(function()
+	---@param options string Lua code of the options passed to cmp_natdat
+	local function start(options)
 		child = ChildNvim.start(
 			{ "nvim-cmp" },
-			[[
-				require("cmp_natdat").setup()
+			([[
+			require("cmp_natdat").setup(%s)
 
-				local cmp = require("cmp")
-				cmp.setup({
-					sources = { { name = "natdat" } },
-					mapping = { ["<C-y>"] = cmp.mapping.confirm({ select = true }) },
-				})
+			local cmp = require("cmp")
+			cmp.setup({
+				sources = { { name = "natdat" } },
+				mapping = { ["<C-y>"] = cmp.mapping.confirm({ select = true }) },
+			})
 
-				function _G.get_labels()
-					return vim.tbl_map(function(entry)
-						return entry.completion_item.label
-					end, cmp.visible() and cmp.get_entries() or {})
-				end
-			]]
+			function _G.get_labels()
+				return vim.tbl_map(function(entry)
+					return entry.completion_item.label
+				end, cmp.visible() and cmp.get_entries() or {})
+			end
+		]]):format(options)
 		)
+	end
+
+	before_each(function()
+		start("")
 	end)
 
 	after_each(function()
@@ -48,5 +53,18 @@ describe("nvim-cmp", function()
 		child:expect({}, "return get_labels()")
 		child:input("4")
 		child:expect({ "@February 29 2024" }, "return get_labels()")
+	end)
+
+	it("inserts text from a custom formatter", function()
+		child:stop()
+		start([[{
+			formatter = {
+				format_date = function(date)
+					return string.format("%02d/%02d/%d", date.day, date.month, date.year)
+				end,
+			},
+		}]])
+
+		child:expect_completion("On @Oct 8 2021 2pm", "@October 8 2021 2pm", "On 08/10/2021 14:00")
 	end)
 end)

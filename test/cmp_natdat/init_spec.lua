@@ -18,10 +18,12 @@ describe("setup", function()
 	end)
 
 	---@return table
-	local function get_completion_item()
+	---@param text string?
+	local function get_completion_item(text)
+		text = text or "@today"
 		local completion_item
 		registered_sources.natdat:complete({
-			context = { cursor_before_line = "@today" },
+			context = { cursor_before_line = text },
 			offset = 1,
 		}, function(response)
 			completion_item = response.items[1]
@@ -68,5 +70,56 @@ describe("setup", function()
 		vim.cmd.colorscheme("habamax")
 
 		assert.are.equal("Blue", get_highlight().link)
+	end)
+
+	describe("formatter", function()
+		local function format_date(date)
+			return string.format("%02d/%02d/%d", date.day, date.month, date.year)
+		end
+
+		local function format_time(time)
+			return string.format("%02dh%02d", time.hour, time.minutes)
+		end
+
+		it("formats the date and time", function()
+			cmp_natdat.setup({ formatter = { format_date = format_date, format_time = format_time } })
+
+			assert.are.equal("08/10/2021", get_completion_item("@Oct 8 2021").data)
+			assert.are.equal("08/10/2021 07h25", get_completion_item("@Oct 8 2021 7:25").data)
+			assert.are.equal("08/10/2021 14h00", get_completion_item("@Oct 8 2021 2pm").data)
+			assert.are.equal("@October 8 2021 2pm", get_completion_item("@Oct 8 2021 2pm").label)
+		end)
+
+		it("is used for every kind of item", function()
+			cmp_natdat.setup({
+				formatter = {
+					format_date = function()
+						return "DATE"
+					end,
+					format_time = function()
+						return "TIME"
+					end,
+				},
+			})
+
+			for text, expected in pairs({
+				["@tomorrow"] = "DATE",
+				["@last Monday"] = "DATE",
+				["@last Monday 2pm"] = "DATE TIME",
+				["@now"] = "DATE TIME",
+				["@7:25"] = "DATE TIME",
+			}) do
+				assert.are.equal(expected, get_completion_item(text).data)
+			end
+			assert.is_nil(get_completion_item("@October").data)
+		end)
+
+		it("uses the default format for missing functions", function()
+			cmp_natdat.setup({ formatter = { format_date = format_date } })
+			assert.are.equal("08/10/2021 7:25", get_completion_item("@Oct 8 2021 7:25").data)
+
+			cmp_natdat.setup({ formatter = { format_time = format_time } })
+			assert.are.equal("2021-10-08 07h25", get_completion_item("@Oct 8 2021 7:25").data)
+		end)
 	end)
 end)

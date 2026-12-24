@@ -137,13 +137,16 @@ function M.AbsoluteDate:format_original()
 end
 
 ---@param current_date_time natdat.CurrentDateTime
-function M.AbsoluteDate:format_iso(current_date_time)
-	local year = self.year
-	if year == nil then
-		year = current_date_time.year
-	end
+---@return natdat.AbsoluteDate # A date that always has a year
+function M.AbsoluteDate:resolve_date(current_date_time)
+	return M.AbsoluteDate.new(self.day_of_month, self.month, self.year or current_date_time.year)
+end
 
-	return string.format("%d-%s-%02d", year, self.month:format_iso(), self.day_of_month)
+---@param current_date_time natdat.CurrentDateTime
+function M.AbsoluteDate:format_iso(current_date_time)
+	local date = self:resolve_date(current_date_time)
+
+	return string.format("%d-%s-%02d", date.year, date.month:format_iso(), date.day_of_month)
 end
 
 local end_of_input_or_whitespace = pcombinator.peek(pbranch.alt({
