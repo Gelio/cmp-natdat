@@ -17,6 +17,9 @@ describe("blink.cmp with blink.compat", function()
 				blink.setup({
 					-- NOTE: does not require downloading a binary
 					fuzzy = { implementation = "lua" },
+					completion = {
+						menu = { draw = { columns = { { "label" }, { "kind_icon", "kind" } } } },
+					},
 					sources = {
 						default = { "natdat" },
 						providers = {
@@ -44,5 +47,22 @@ describe("blink.cmp with blink.compat", function()
 
 	it("inserts the ISO date and time", function()
 		child:expect_completion("@Oct 8 2021 2pm", "@October 8 2021 2pm", "2021-10-08 14:00")
+	end)
+
+	it("shows the configured kind in the menu", function()
+		child:type("@tomorrow")
+		child:expect({ "@tomorrow" }, "return get_labels()")
+
+		child:expect(
+			true,
+			[[
+				local window = require("blink.cmp.completion.windows.menu").win:get_win()
+				if window == nil then
+					return false
+				end
+				local lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(window), 0, -1, true)
+				return lines[1]:find("NatDat", 1, true) ~= nil
+			]]
+		)
 	end)
 end)
