@@ -93,6 +93,17 @@ describe("CmpNatDatSource", function()
 		end)
 	end)
 
+	describe("complete with February 29", function()
+		it("does not return a date that does not exist in the current year", function()
+			assert.are.same({}, complete(source, "@Feb 29")[1].items)
+			assert.are.same({}, complete(source, "@Feb 29 2pm")[1].items)
+		end)
+
+		it("returns the date when its year is a leap year", function()
+			assert.are.equal("2024-02-29", complete(source, "@Feb 29 2024")[1].items[1].data)
+		end)
+	end)
+
 	describe("complete without matches", function()
 		local empty_response = { isIncomplete = true, items = {} }
 

@@ -31,6 +31,17 @@ local natdat = require("natdat")
 local natdat_date = require("natdat.date")
 local natdat_current_date_time = require("natdat.current_date_time")
 
+---February 29 does not exist if the current year, which is used when the user
+---does not provide one, is not a leap year.
+---@param current_date_time natdat.CurrentDateTime
+---@param item natdat.Item
+---@return boolean
+local function exists_in_current_year(current_date_time, item)
+	local datelike = item.datelike or item
+
+	return getmetatable(datelike) ~= natdat_date.AbsoluteDate or datelike:is_valid(current_date_time.year)
+end
+
 ---@param current_date_time natdat.CurrentDateTime
 ---@param item natdat.Item
 ---@return lsp.CompletionItem
@@ -68,8 +79,10 @@ function CmpNatDatSource:complete(params, callback)
 
 	local input_without_prefix = string.sub(input, string.len(prefix) + 1)
 
-	local results = natdat.parse(input_without_prefix)
 	local current_date_time = natdat_current_date_time.get_current_date_time()
+	local results = vim.tbl_filter(function(item)
+		return exists_in_current_year(current_date_time, item)
+	end, natdat.parse(input_without_prefix))
 
 	callback({
 		isIncomplete = true,

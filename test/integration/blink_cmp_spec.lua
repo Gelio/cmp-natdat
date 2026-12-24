@@ -49,6 +49,13 @@ describe("blink.cmp with blink.compat", function()
 		child:expect_completion("@Oct 8 2021 2pm", "@October 8 2021 2pm", "2021-10-08 14:00")
 	end)
 
+	it("shows completions again once a partially typed date becomes valid", function()
+		child:type("@Feb 29 202")
+		child:expect({}, "return get_labels()")
+		child:input("4")
+		child:expect({ "@February 29 2024" }, "return get_labels()")
+	end)
+
 	it("shows the configured kind in the menu", function()
 		child:type("@tomorrow")
 		child:expect({ "@tomorrow" }, "return get_labels()")
